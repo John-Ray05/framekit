@@ -1,5 +1,8 @@
 Framekit uses the following third-party software and fonts.
 
+PSD import uses ag-psd 34.3.0, base64-js and pako. See PSD-LICENSES.txt.
+https://github.com/Agamnentzar/ag-psd
+
 MediaPipe Tasks Vision 0.10.22-rc.20250304, BlazeFace short range, Selfie Segmenter and Magic Touch
 Copyright The MediaPipe Authors. Apache License 2.0.
 https://github.com/google-ai-edge/mediapipe

@@ -7,7 +7,7 @@
   <title>Framekit — Portrait Collage</title>
   <meta name="description" content="Create a portrait grid with automatic face framing, white backgrounds and lossless PNG export. All photo processing runs on your device.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='14' height='14' rx='4' fill='%23604bf6'/%3E%3Crect x='18' y='1' width='13' height='13' rx='4' transform='rotate(12 24 7)' fill='%23a69aff'/%3E%3Crect y='17' width='14' height='14' rx='4' fill='%23604bf6'/%3E%3Crect x='17' y='17' width='14' height='14' rx='4' fill='%23604bf6'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=reorder-1">
 </head>
 <body>
   <header>
@@ -25,12 +25,20 @@
   </header>
   <main>
     <aside aria-label="Collage settings">
+      <div class="mode-switch" id="panelTabs" hidden>
+        <button id="gridTab" aria-pressed="true"><i data-icon="grid"></i>Collage</button>
+        <button id="frameTab" aria-pressed="false"><i data-icon="frame"></i>Frame &amp; text</button>
+      </div>
+      <input type="file" multiple accept=".psd,.png,image/png,image/vnd.adobe.photoshop" id="frameFiles" hidden>
+      <input type="file" accept=".ttf,.otf,.woff,.woff2" id="fontFile" hidden>
+      <div id="gridPanel">
       <input type="file" multiple accept="image/jpeg,image/png,image/webp" hidden id="files">
       <button class="upload" id="upload">
         <i data-icon="upload"></i>
         <span><strong>Add photos</strong> or drop here</span>
         <small>JPG, PNG, WebP · Up to 50 photos</small>
       </button>
+      <button id="importFrames" class="frame-import"><i data-icon="frame"></i>Import frames <small>PNG · PSD</small></button>
       <section class="layout">
         <div class="row">
           <h2><i data-icon="grid"></i>Grid layout</h2>
@@ -75,6 +83,53 @@
         </div>
         <div class="export-note" id="detail"></div>
       </section>
+      </div>
+      <div id="framePanel" hidden>
+        <section class="frame-library">
+          <div class="row"><h2>Frames</h2><button id="addFrames" class="text-btn"><i data-icon="plus"></i>Import frames</button></div>
+          <div class="select-wrap"><select id="frameList" aria-label="Imported frames"></select><i data-icon="down"></i></div>
+          <div class="row"><label for="useFrame">Show frame</label><input id="useFrame" type="checkbox" role="switch" checked></div>
+        </section>
+        <div id="frameControls">
+          <section>
+            <div class="row"><h2><i data-icon="type"></i>Lower third</h2>
+              <button class="icon-btn small" id="resetType" title="Reset text styling" aria-label="Reset text styling"><i data-icon="reset"></i></button>
+            </div>
+            <div class="caption-inputs">
+              <input id="captionOne" type="text" maxlength="160" placeholder="First line" aria-label="Lower third first line">
+              <input id="captionTwo" type="text" maxlength="160" placeholder="Second line (optional)" aria-label="Lower third second line">
+            </div>
+            <div class="frame-field">
+              <div class="row"><label for="typeface">Font</label><button class="text-btn" id="addFont">Load font</button></div>
+              <div class="select-wrap"><select id="typeface"></select><i data-icon="down"></i></div>
+              <small id="fontNote"></small>
+            </div>
+            <div class="font-row">
+              <div class="frame-field"><label for="typeStyle">Style</label><div class="select-wrap">
+                <select id="typeStyle"><option value="400">Regular</option><option value="500">Medium</option><option value="600">Semibold</option><option value="700">Bold</option><option value="800">Extra bold</option><option value="900">Black</option><option value="400i">Italic</option><option value="700i">Bold italic</option></select><i data-icon="down"></i>
+              </div></div>
+              <div class="frame-field"><label for="typeSize">Size (px)</label><input id="typeSize" type="number" min="1" max="2000" step="0.1"></div>
+              <div class="frame-field"><label for="typeColor">Color</label><input id="typeColor" type="color"></div>
+            </div>
+            <label class="row" id="effectsRow">PSD text effects<input type="checkbox" role="switch" id="typeEffects"></label>
+            <div class="slider"><div class="row"><label for="typePosition">Text position</label><output id="positionValue" for="typePosition"></output></div>
+              <input type="range" min="2" max="98" step=".1" id="typePosition"></div>
+            <small id="fitNote" hidden></small>
+          </section>
+          <section>
+            <h2><i data-icon="size"></i>Frame export</h2>
+            <div class="select-wrap"><select id="frameSize" aria-label="Frame export resolution"></select><i data-icon="down"></i></div>
+            <small id="frameNote"></small>
+            <details id="insets"><summary>Adjust photo area</summary>
+              <div id="insetFields"></div><button id="resetInsets" class="text-btn">Reset photo area</button>
+            </details>
+          </section>
+        </div>
+        <div class="row frame-actions">
+          <button id="blankPNG" class="text-btn" title="Save the original artwork without portraits or new text"><i data-icon="download"></i>Blank PNG</button>
+          <button id="discardFrame" class="text-btn" title="Remove this frame from the library"><i data-icon="trash"></i>Remove</button>
+        </div>
+      </div>
     </aside>
     <section class="workspace" aria-label="Collage preview">
       <div class="bar">
@@ -117,9 +172,12 @@
     <h3>Check each portrait</h3>
     <p>Auto-crop turns each detected face into a separate 4:5 portrait, up to 50 portraits in the grid. It estimates 5 inches on each side and 7 above the eyes by assuming 2.5 inches between pupils.</p>
     <p>Choose Review faces to add missed faces, exclude people, or keep a group together. Turning off auto-crop stops new imports from splitting. Existing individual portraits stay separate.</p>
-    <p>Click a portrait to adjust its crop or download it separately. With White background on, use Erase to remove leftover areas and Restore to bring back original pixels. Zoom in for a finer brush. Drag portraits in the grid to reorder them.</p>
+    <p>Click a portrait to adjust its crop or download it separately. Auto-fit brings the visible shoulders to the bottom of the portrait while keeping the head in view. Drag or zoom to adjust it. With White background on, use Erase to remove leftover areas and Restore to bring back original pixels. Select Auto-fit again after brushing to update the crop.</p>
     <h3>Save a lossless PNG</h3>
     <p>Choose the pixel size per photo. Spacing and margins use output pixels. Large collages may take a moment. A larger export cannot recover missing detail from a small original.</p>
+    <h3>Use a frame</h3>
+    <p>Choose Import frames for PNG or layered RGB PSD files. The frame surrounds the whole grid. Switch between Collage and Frame &amp; text to adjust the grid and caption. The second line selects the two-line style when available.</p>
+    <p>Photoshop text supplies the font name and size. Load a local font if it is missing. Blank PNG saves the frame alone at its original size. For PNGs use an empty frame with a clear window and blank nameplate. Text baked into a PNG stays in the artwork. Files stay on this device and are cleared on refresh.</p>
     <small>Face detection and segmentation use MediaPipe on your device. The example portraits are AI-generated.</small>
   </dialog>
   <dialog id="confirm">
@@ -139,7 +197,7 @@
     </div>
     <div class="row zoom-row">
       <label for="magnify">Zoom</label><input type="range" min="50" max="350" value="100" step="1" id="magnify">
-      <button class="text-btn" id="resetPhoto">Reset</button>
+      <button class="text-btn" id="resetPhoto" title="Reset zoom and fit the visible portrait">Auto-fit</button>
     </div>
     <label class="row" for="paper">White background<input type="checkbox" id="paper" role="switch"></label>
     <div class="row order"><span>Position</span><div class="stepper"><button id="earlier" aria-label="Move earlier"><i data-icon="left"></i></button><span id="pos"></span><button id="later" aria-label="Move later"><i data-icon="right"></i></button></div></div>
@@ -162,6 +220,7 @@
   </dialog>
   <script src="png.js"></script>
   <script src="groups.js"></script>
-  <script src="app.js"></script>
+  <script src="frames.js?v=frames-2"></script>
+  <script src="app.js?v=reorder-1"></script>
 </body>
 </html>

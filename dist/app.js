@@ -5,6 +5,8 @@ const clamp = (x,lo,hi) => Math.max(lo,Math.min(hi,x));
 const pause = () => new Promise(resolve=>setTimeout(resolve,0));
 const asset = name => window.framekitAssets?.[name] || new URL('./assets/'+name,document.baseURI).href;
 const icons = {
+  frame:'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM7 7h10v10H7zM3 3l4 4m10 0 4-4M3 21l4-4m10 0 4 4',
+  type:'M4 7V4h16v3M12 4v16m-4 0h8',
   shield:'M12 22S4 18 4 11V5l8-3 8 3v6c0 7-8 11-8 11ZM8.7 11.6l2.2 2.2 4.7-4.9',
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9.2 9a2.9 2.9 0 0 1 5.7.6c0 2.3-2.9 2.3-2.9 4.2M12 17h.01',
   upload:'M6 18H5.7a4.7 4.7 0 0 1-.5-9.4A7 7 0 0 1 18.8 8a5.1 5.1 0 0 1-.5 10H18M12 21V10m-4 4 4-4 4 4',
@@ -47,6 +49,7 @@ function status(text,working=false){
 }
 function lock(active) {
   busy=active;
+  frames.lock(active);
   for(const id of ['upload','white','auto','samples','emptyAdd','review']) $(id).disabled=active;
   for(const id of ['shuffle','clear','download']) $(id).disabled=active || !photos.length || (id==='shuffle' && photos.length<2);
   $('upload').disabled=active || photos.length>=50;
@@ -62,6 +65,7 @@ function context(c) {
   return g;
 }
 function layout() {
+  if(frames.active())return frames.layout();
   const w=+$('size').value,h=w*1.25,gap=+$('gap').value,margin=+$('margin').value;
   const cols=Math.min(across,Math.max(1,photos.length)),rows=Math.ceil(photos.length/cols);
   // Share the same whole-pixel centering between the preview and PNG encoder.
@@ -97,12 +101,16 @@ function arrange(){
   scale=zoom===null?fitScale:clamp(zoom,Math.min(fitScale,.03),2);
   const unit=px=>px*scale+'px';
   const s=sheet.style;
-  s.width=unit(m.width);s.height=unit(m.height);s.padding=unit(m.margin);s.gap=unit(m.gap);
-  s.gridTemplateColumns='repeat('+m.cols+', minmax(0,1fr))';
-  s.gridTemplateRows='repeat('+m.rows+', minmax(0,1fr))';
-  const lastStart=(m.rows-1)*m.cols;
-  for(let i=0;i<sheet.children.length;i++){
-    sheet.children[i].style.left=i>=lastStart && m.lastRowOffset ? unit(m.lastRowOffset) : '';
+  if(m.frame)frames.preview(sheet,m,scale);
+  else{
+    if(sheet.classList.contains('framed'))frames.detach(sheet);
+    s.width=unit(m.width);s.height=unit(m.height);s.padding=unit(m.margin);s.gap=unit(m.gap);
+    s.gridTemplateColumns='repeat('+m.cols+', minmax(0,1fr))';
+    s.gridTemplateRows='repeat('+m.rows+', minmax(0,1fr))';
+    const lastStart=(m.rows-1)*m.cols;
+    for(let i=0;i<sheet.children.length;i++){
+      sheet.children[i].style.left=i>=lastStart && m.lastRowOffset ? unit(m.lastRowOffset) : '';
+    }
   }
   $('scale').textContent=(scale<.01?(scale*100).toFixed(1):Math.round(scale*100))+'%';
   $('out').disabled=scale<=Math.min(.03,fitScale);
@@ -148,18 +156,21 @@ function display(){
       dragged=p;
       b.classList.add('dragging');
     };
-    b.ondragover=e=>{
+    b.ondragenter=b.ondragover=e=>{
       if(!dragged)return;
       e.preventDefault();e.dataTransfer.dropEffect='move';
-      b.classList.add('target');
+      if(dragged!==p && !b.classList.contains('target'))b.classList.add('target');
     };
-    b.ondragleave=()=>b.classList.remove('target');
+    b.ondragleave=e=>{
+      if(!b.contains(e.relatedTarget))b.classList.remove('target');
+    };
     b.ondrop=e=>{
       if(!dragged)return;
       e.preventDefault();
-      b.classList.remove('target','dragging');
-      reorder(photos.indexOf(dragged),index);
+      const from=photos.indexOf(dragged);
       dragged=null;
+      b.classList.remove('target','dragging');
+      reorder(from,index);
     };
     b.ondragend=()=>{
       dragged=null;
@@ -176,27 +187,28 @@ function centerCrop(p) {
   const w=Math.min(p.w,p.h*.8);
   return {w,x:(p.w-w)*.5,y:(p.h-1.25*w)*.5};
 }
-function baseCrop(p,white=p.white){
+// Use eye spacing as a scale proxy, with face width limits for turned heads.
+function portraitWidth(face){
+  return clamp(face.d*5,face.box*1.55,face.box*2.2);
+}
+function baseCrop(p,auto=$('auto').checked||p.split){
   if(p.keep){
     const w=Math.max(p.w,p.h*.8);
     return {w,x:(p.w-w)/2,y:(p.h-w*1.25)/2};
   }
-  if(!p.face || (!$('auto').checked && !p.split)) return centerCrop(p);
-  const {x,y,d,box}=p.face;
-  // Use eye spacing as a scale proxy. A 2.5-inch interpupillary distance
-  // gives five spacings across the frame, 2.8 above the eyes. Blend with
-  // box width for turned faces. Limit empty space below the shoulders.
-  let w=clamp(d*5,box*1.55,box*2.2);
+  if(!p.face || !auto)return centerCrop(p);
+  const {x,y}=p.face;
+  let w=portraitWidth(p.face);
   if(p.split){
     // Keep each subject centered even at an edge of the group photo.
     w=Math.min(w,p.h*.8,p.w);
     return {w,x:x-w/2,y:y-.56*w};
   }
-  w=Math.min(w,(p.h-y)/.69,p.h*.8,white?p.w*1.55:p.w);
-  const left=w>p.w?(p.w-w)/2:clamp(x-w/2,0,p.w-w);
+  w=Math.min(w,(p.h-y)/.69,p.h*.8,p.w);
+  const left=clamp(x-w/2,0,p.w-w);
   return {w,x:left,y:clamp(y-.56*w,0,Math.max(0,p.h-w*1.25))};
 }
-function paint(g,p,img,crop,white,start=0,fullWidth=g.canvas.width) {
+function paintSubject(g,p,img,crop,white,start,fullWidth) {
   const {width,height}=g.canvas,scale=fullWidth/crop.w;
   const dx=-crop.x*scale,dy=-crop.y*scale-start;
   g.clearRect(0,0,width,height);
@@ -207,10 +219,66 @@ function paint(g,p,img,crop,white,start=0,fullWidth=g.canvas.width) {
     if(m)g.drawImage(p.mask,dx+m.x*scale,dy+m.y*scale,m.w*scale,m.h*scale);
     else g.drawImage(p.mask,dx,dy,p.w*scale,p.h*scale);
   }
+  g.globalCompositeOperation='source-over';
+}
+function paint(g,p,img,crop,white,start=0,fullWidth=g.canvas.width) {
+  paintSubject(g,p,img,crop,white,start,fullWidth);
+  const {width,height}=g.canvas;
   g.globalCompositeOperation='destination-over';
   g.fillStyle='#fff';
   g.fillRect(0,0,width,height);
   g.globalCompositeOperation='source-over';
+}
+// Measure the cutout before compositing white. This also respects transparent
+// source pixels and masks positioned within a larger group photograph.
+function fitPortrait(p,img,white=p.white,auto=$('auto').checked||p.split){
+  const base=baseCrop(p,auto);
+  if(p.keep || p.sample || !auto)return base;
+  const face=p.face;
+  const span=face?portraitWidth(face):base.w;
+  const x=face?.x??base.x+base.w*.5,eye=face?.y??base.y+base.w*.56;
+  // 200 samples per nominal portrait width, with context above and below.
+  const w=240,h=300,mid=w/2,eyeRow=144,step=span/200;
+  const scan={x:x-mid*step,y:eye-eyeRow*step,w:w*step};
+  const g=context(canvas(w,h));
+  paintSubject(g,p,img,scan,white,0,w);
+  const pixels=g.getImageData(0,0,w,h).data;
+  // Follow rows connected to the face. A cutout saved on a white background
+  // can have opaque margins even after segmentation. A few nonwhite pixels
+  // (e.g. folds in a white shirt) distinguish clothing from a blank row.
+  function edge(direction){
+    let last=eyeRow;
+    for(let row=eyeRow;row>=0&&row<h;row+=direction){
+      let count=0,detail=0;
+      for(let col=mid-65;col<mid+65;col++){
+        const k=4*(row*w+col);
+        if(pixels[k+3]<150)continue;
+        count++;
+        if(Math.min(pixels[k],pixels[k+1],pixels[k+2])<248)detail++;
+      }
+      if(count>=(direction>0?36:14) && detail>=7)last=row;
+      else if(Math.abs(row-last)>6)break;
+    }
+    return last;
+  }
+  const end=edge(1),start=edge(-1);
+  if(end-eyeRow<42 || eyeRow-start<20)return base;
+  const baseBottom=base.y+base.w*1.25;
+  const edgeY=Math.min(p.h,scan.y+end*step);
+  const top=Math.max(0,scan.y+start*step);
+  // Avoid rescaling an already full portrait. On padded images, allow for
+  // the soft edge of the mask so a thin white seam cannot show below it.
+  const protectHair=start>0 && (top>step || (white && !!p.mask));
+  const padded=baseBottom-edgeY>step;
+  if(!padded && (!protectHair || top>=base.y))return base;
+  const bottom=padded?edgeY-2*step:baseBottom;
+  // Keep the eyes near 44.8% where possible. Leave room for the hair when
+  // the source ends just below the chin. Change scale uniformly in both axes.
+  const minWidth=protectHair?(bottom-top)/(.90*1.25):0;
+  const width=Math.max(minWidth,Math.min(base.w,(bottom-eye)/.69));
+  if(!(width>0))return base;
+  const left=width<=p.w?clamp(x-width/2,0,p.w-width):x-width/2;
+  return {x:left,y:bottom-width*1.25,w:width};
 }
 async function sourceOf(p) {
   return p.source instanceof Blob?createImageBitmap(p.source,{imageOrientation:'from-image'}):p.source;
@@ -349,11 +417,11 @@ async function maskFor(img){
   return mask;
 }
 async function processPhoto(p,img,job){
-  if(!p.manual)p.crop=baseCrop(p);
   if(p.white && !p.mask && !job.maskError){
     try{p.mask=await getMask(p,img);}
     catch(error){console.warn('Portrait model',error);job.maskError=true;}
   }
+  if(!p.customCrop)p.crop=fitPortrait(p,img);
   paint(context(p.preview),p,img,p.crop,p.white);
 }
 function finishProcessing(job,notes){
@@ -444,6 +512,7 @@ function zoomEdit(value){
 }
 function limitEdit(){
   const {p,crop:c}=edit;
+  edit.moved=true;
   c.x=clamp(c.x,-c.w*.8,p.w-c.w*.2);
   c.y=clamp(c.y,-c.w,p.h-c.w*.25);
 }
@@ -452,8 +521,8 @@ async function openEditor(p){
   try{
     const img=await sourceOf(p);
     if(!photos.includes(p)||edit||busy){release(p,img);return;}
-    const base=baseCrop(p);
-    edit={p,img,base,crop:{...p.crop},position:photos.indexOf(p),tool:'move'};
+    const base=fitPortrait(p,img);
+    edit={p,img,base,crop:{...p.crop},moved:!!p.customCrop,position:photos.indexOf(p),tool:'move'};
     $('paper').checked=p.white;
     $('magnify').value=Math.round(base.w/edit.crop.w*100);
     setTool('move');
@@ -465,9 +534,12 @@ $('editor').onclose=()=>{
   edit=null;
 };
 $('magnify').oninput=e=>zoomEdit(+e.target.value);
-$('resetPhoto').onclick=()=>{
+function refitEditor(auto){
+  edit.base=fitPortrait(editedPhoto(),edit.img,$('paper').checked,auto);
+  edit.moved=false;
   edit.crop={...edit.base};$('magnify').value=100;paintEdit();
-};
+}
+$('resetPhoto').onclick=()=>refitEditor(true);
 $('paper').onchange=async()=>{
   const active=edit;
   setTool('move');
@@ -483,7 +555,8 @@ $('paper').onchange=async()=>{
       $('editTip').textContent='Could not isolate a person. Original background kept.';
     }else $('editTip').textContent='Drag the photo to reposition';
   }
-  paintEdit();
+  if(active.moved)paintEdit();
+  else refitEditor();
 };
 $('earlier').onclick=()=>{edit.position--;paintEdit();};
 $('later').onclick=()=>{edit.position++;paintEdit();};
@@ -494,7 +567,7 @@ $('remove').onclick=()=>{
 };
 $('apply').onclick=()=>{
   const {p,img,crop,position}=edit;
-  p.manual=true;p.crop={...crop};p.white=$('paper').checked;
+  p.manual=true;p.customCrop=edit.moved;p.crop={...crop};p.white=$('paper').checked;
   if(edit.mask)p.mask=edit.mask;
   paint(context(p.preview),p,img,p.crop,p.white);
   const original=photos.indexOf(p);
@@ -573,7 +646,8 @@ async function download(){
   $('progress').showModal();
   try{
     await pause();
-    const blob=await encodeGrid(m,photos,renderTile,progress=>{
+    const encode=m.frame?frames.exportPNG:encodeGrid;
+    const blob=await encode(m,photos,renderTile,progress=>{
       $('percent').value=progress*100;
       $('progressText').textContent=m.width+' × '+m.height+' px · '+Math.round(progress*100)+'%';
     },exportController.signal);
@@ -599,9 +673,9 @@ document.querySelectorAll('dialog .close').forEach(b=>b.onclick=()=>b.closest('d
 $('samples').onclick=loadSamples;
 $('upload').onclick=$('emptyAdd').onclick=()=>$('files').click();
 $('files').onchange=e=>{importFiles([...e.target.files]);e.target.value='';};
-$('fewer').onclick=()=>{across=Math.max(1,across-1);zoom=null;arrange();};
-$('more').onclick=()=>{across=Math.min(20,across+1);zoom=null;arrange();};
-$('across').onchange=e=>{across=clamp(Math.round(+e.target.value)||1,1,20);zoom=null;arrange();};
+$('fewer').onclick=()=>{across=Math.max(1,across-1);frames.manual();zoom=null;arrange();};
+$('more').onclick=()=>{across=Math.min(20,across+1);frames.manual();zoom=null;arrange();};
+$('across').onchange=e=>{across=clamp(Math.round(+e.target.value)||1,1,20);frames.manual();zoom=null;arrange();};
 $('across').onkeydown=e=>{if(e.key==='Enter')e.target.blur();};
 $('gap').oninput=$('margin').oninput=$('size').onchange=()=>{zoom=null;arrange();};
 $('auto').onchange=()=>updatePhotos('auto');
@@ -609,7 +683,7 @@ $('white').onchange=()=>{
   if(sampleMode)sampleWhiteChoice=$('white').checked;
   updatePhotos('white');
 };
-$('resetGrid').onclick=()=>{across=4;$('gap').value=32;$('margin').value=64;zoom=null;arrange();};
+$('resetGrid').onclick=()=>{if(frames.active())frames.resetGrid();else{across=4;$('gap').value=32;$('margin').value=64;}zoom=null;arrange();};
 $('fit').onclick=$('scale').onclick=()=>setZoom(null);
 $('in').onclick=()=>setZoom(scale*1.35);
 $('out').onclick=()=>setZoom(scale/1.35);
@@ -640,7 +714,10 @@ window.addEventListener('dragleave',e=>{if(!e.relatedTarget)dragTarget.hidden=tr
 window.addEventListener('drop',e=>{
   dragTarget.hidden=true;
   if(e.dataTransfer.types.includes('Files')){
-    e.preventDefault();importFiles(e.dataTransfer.files);
+    e.preventDefault();
+    const files=[...e.dataTransfer.files];
+    if(files.some(f=>/\.psd$/i.test(f.name)) || (e.target.closest('#framePanel,#importFrames')&&files.every(f=>/\.png$/i.test(f.name))))frames.importFiles(files);
+    else importFiles(files);
   }
 });
 window.addEventListener('paste',e=>{
@@ -648,5 +725,6 @@ window.addEventListener('paste',e=>{
 });
 new ResizeObserver(arrange).observe($('stage'));
 wireGroups();
+frames.install(lock);
 loadSamples();
 
