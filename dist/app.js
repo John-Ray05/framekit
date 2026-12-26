@@ -4,30 +4,9 @@ const $ = id => document.getElementById(id);
 const clamp = (x,lo,hi) => Math.max(lo,Math.min(hi,x));
 const pause = () => new Promise(resolve=>setTimeout(resolve,0));
 const asset = name => window.framekitAssets?.[name] || new URL('./assets/'+name,document.baseURI).href;
-const icons = {
-  frame:'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM7 7h10v10H7zM3 3l4 4m10 0 4-4M3 21l4-4m10 0 4 4',
-  type:'M4 7V4h16v3M12 4v16m-4 0h8',
-  shield:'M12 22S4 18 4 11V5l8-3 8 3v6c0 7-8 11-8 11ZM8.7 11.6l2.2 2.2 4.7-4.9',
-  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9.2 9a2.9 2.9 0 0 1 5.7.6c0 2.3-2.9 2.3-2.9 4.2M12 17h.01',
-  upload:'M6 18H5.7a4.7 4.7 0 0 1-.5-9.4A7 7 0 0 1 18.8 8a5.1 5.1 0 0 1-.5 10H18M12 21V10m-4 4 4-4 4 4',
-  download:'M12 3v12m-4.5-4.5L12 15l4.5-4.5M3.5 15v4a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-4',
-  grid:'M4.5 3h5A.5.5 0 0 1 10 3.5v6a.5.5 0 0 1-.5.5h-6a.5.5 0 0 1-.5-.5v-5A1.5 1.5 0 0 1 4.5 3ZM14.5 3h5A1.5 1.5 0 0 1 21 4.5v5a.5.5 0 0 1-.5.5h-6a.5.5 0 0 1-.5-.5v-6a.5.5 0 0 1 .5-.5ZM3.5 14h6a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-.5.5h-5A1.5 1.5 0 0 1 3 19.5v-5a.5.5 0 0 1 .5-.5ZM14.5 14h6a.5.5 0 0 1 .5.5v5a1.5 1.5 0 0 1-1.5 1.5h-5a.5.5 0 0 1-.5-.5v-6a.5.5 0 0 1 .5-.5Z',
-  face:'M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3M15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm-8 8c.7-4 9.3-4 10 0',
-  size:'M9 4H6a2 2 0 0 0-2 2v3M4 14v4a2 2 0 0 0 2 2h4m5 0h3a2 2 0 0 0 2-2v-3M13 4h7v7M20 4l-9 9',
-  fit:'M9 4H5a1 1 0 0 0-1 1v4m11-5h4a1 1 0 0 1 1 1v4M4 15v4a1 1 0 0 0 1 1h4m11-5v4a1 1 0 0 1-1 1h-4',
-  shuffle:'M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q2 0 5-3.5m4-5Q16 6 19 6h2m-3-3 3 3-3 3',
-  trash:'M3.5 6h17M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M5.5 6l1 14c0 .6.4 1 1 1h9a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7',
-  reset:'M3 10a9 9 0 1 1 1.5 7M3 4v6h6',
-  images:'M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 7v12a2 2 0 0 0 2 2h12M6 15l5-5 4 4 3-3 3 3M16 7.5h.01',
-  pointer:'m4 3 6 17 2.3-6 5.8 6 2-2-5.8-6L21 10Z',
-  edit:'m15 5 4 4M4 16 16.5 3.5a2.83 2.83 0 0 1 4 4L8 20l-5 1Z',
-  left:'m14 6-6 6 6 6',right:'m10 6 6 6-6 6',down:'m6 9 6 6 6-6',
-  minus:'M5 12h14',plus:'M5 12h14M12 5v14',x:'M5 5l14 14M19 5 5 19',
-  warning:'M10.3 4a2 2 0 0 1 3.4 0l8.2 14a2 2 0 0 1-1.7 3H3.8a2 2 0 0 1-1.7-3ZM12 10v4m0 3h.01',
-  spin:'M21 12a9 9 0 1 1-9-9'
-};
 function icon(el){
-  el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[el.dataset.icon]+'"/></svg>';
+  // All instances, including the tour and photo controls, use the same SVG sprite.
+  el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><use href="#fk-'+el.dataset.icon+'"/></svg>';
   return el;
 }
 function symbol(name){
@@ -50,7 +29,7 @@ function status(text,working=false){
 function lock(active) {
   busy=active;
   frames.lock(active);
-  for(const id of ['upload','white','auto','samples','emptyAdd','review']) $(id).disabled=active;
+  for(const id of ['upload','white','auto','samples','emptyAdd','review','replayTour']) $(id).disabled=active;
   for(const id of ['shuffle','clear','download']) $(id).disabled=active || !photos.length || (id==='shuffle' && photos.length<2);
   $('upload').disabled=active || photos.length>=50;
 }
@@ -726,5 +705,5 @@ window.addEventListener('paste',e=>{
 new ResizeObserver(arrange).observe($('stage'));
 wireGroups();
 frames.install(lock);
-loadSamples();
+loadSamples().then(installTour);
 

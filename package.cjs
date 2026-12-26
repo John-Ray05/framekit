@@ -8,6 +8,8 @@ const mime={js:'text/javascript',mjs:'text/javascript',wasm:'application/wasm',t
 let html=read('index.html').replace(/((?:href|src)="[\w.-]+\.(?:css|js))\?v=[\w.-]+"/g,'$1"');
 const css=read('style.css').replace('assets/dm-sans.woff2','data:font/woff2;base64,'+read('assets/dm-sans.woff2','base64'));
 html=html.replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+'</style>');
+html=html.replaceAll('assets/framekit.svg','data:image/svg+xml;base64,'+read('assets/framekit.svg','base64'));
+html=html.replace('<script src="theme.js"></script>',()=>'<script>'+read('theme.js')+'</script>');
 const data={};
 for(const f of fs.readdirSync(path.join(dist,'assets'))){
  const type=mime[f.split('.').pop()];
@@ -19,6 +21,7 @@ const notice=read('assets/NOTICE.txt')+'\n'+read('assets/Apache-2.0.txt')+'\n'+r
 html=html.replace('<script src="png.js"></script>',()=>'<script type="text/plain" id="licenses">'+notice+'</script>\n<script>'+pack+'</script>\n<script>'+read('png.js')+'</script>');
 html=html.replace('<script src="groups.js"></script>',()=>'<script>'+read('groups.js')+'</script>');
 html=html.replace('<script src="frames.js"></script>',()=>'<script>'+read('frames.js')+'</script>');
+html=html.replace('<script src="tour.js"></script>',()=>'<script>'+read('tour.js')+'</script>');
 html=html.replace('<script src="app.js"></script>',()=>'<script>'+read('app.js')+'</script>');
 fs.writeFileSync('Framekit.html',html);
 console.log('Packaged bytes',fs.statSync('Framekit.html').size);

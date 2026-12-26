@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68 68">
+  <defs>
+    <linearGradient id="jade" x2=".75" y2="1">
+      <stop stop-color="#18aa7e"/><stop offset="1" stop-color="#0a795b"/>
+    </linearGradient>
+    <linearGradient id="mint" x2=".65" y2="1">
+      <stop stop-color="#87e8c2"/><stop offset="1" stop-color="#1bb280"/>
+    </linearGradient>
+    <linearGradient id="pine" x2=".8" y2="1">
+      <stop stop-color="#198365"/><stop offset="1" stop-color="#0a513f"/>
+    </linearGradient>
+    <linearGradient id="lime" x2=".86" y2="1">
+      <stop stop-color="#b9e967"/><stop offset="1" stop-color="#34bc71"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#ffffff" stroke-opacity=".15" stroke-width=".8">
+    <rect x="1" y="2.5" width="29.5" height="29.5" rx="6.7" fill="url(#jade)"/>
+    <rect x="37.6" y="2.6" width="28.4" height="28.4" rx="6.4" transform="rotate(14 51.8 16.8)" fill="url(#mint)"/>
+    <rect x="1" y="38" width="29.5" height="29.5" rx="6.7" fill="url(#pine)"/>
+    <rect x="36.4" y="38" width="29.5" height="29.5" rx="6.7" fill="url(#lime)"/>
+  </g>
+</svg>

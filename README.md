@@ -15,6 +15,16 @@ Open [Framekit on localhost](http://127.0.0.1:8080/). Photos are processed in yo
 
 Run `node package.cjs` from the repository root to create `Framekit.html`. Open it in Edge or Chrome without a server or internet connection. All models and sample assets are included.
 
+## Appearance
+
+Framekit follows your device's light or dark setting until you choose a theme with the sun and moon switch in the header. Framekit saves your choice as `framekit.theme` in local storage for this browser and site address. If storage is blocked, the switch still works until the page reloads. Changing the theme leaves the collage, frame artwork and exported PNG colors unchanged.
+
+## Take the guided tour
+
+On the first visit, a six-step tour highlights the controls for adding photos, arranging the grid, cropping faces, editing portraits, importing frames and saving the PNG. Use **Back** and **Next** or the left and right arrow keys. Choose **Skip tour** or press Escape to leave early. Open **How it works** (the question mark) and select **Replay tour** at any time.
+
+Framekit saves a single `framekit.tourSeen.v1` flag in the browser's local storage when the tour first opens. It uses session storage if local storage is unavailable. Clearing site data or using a different browser or site address can make the tour appear again. If the browser blocks both storage options, the tour may appear on each visit. This preference contains no photos, edits or user identifiers.
+
 ## Make a collage
 
 1. Drop JPG, PNG or WebP files onto the editor. They replace the sample portraits. You can also paste an image from your clipboard. With Auto-crop faces on, each detected person becomes a portrait. Up to 50 portraits fit in a grid, including people from group photos.
@@ -49,4 +59,4 @@ The dist directory is a standalone static site. Serve it at a web root over HTTP
 
 No npm dependencies are required.
 
-Application code lives in dist/app.js, dist/frames.js, dist/groups.js, dist/png.js, dist/style.css and dist/index.html. Licenses and model sources are in dist/assets. The sample sheet is dist/assets/portraits.png. See SAMPLE-PROMPT.txt for generation details.
+Application code lives in dist/app.js, dist/theme.js, dist/tour.js, dist/frames.js, dist/groups.js, dist/png.js, dist/style.css and dist/index.html. The logo is in dist/assets/framekit.svg and the SVG icon sprite is in dist/index.html. Licenses and model sources are in dist/assets. The sample sheet is dist/assets/portraits.png. See SAMPLE-PROMPT.txt for generation details.

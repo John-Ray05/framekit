@@ -6,21 +6,23 @@
   <meta name="theme-color" content="#ffffff">
   <title>Framekit — Portrait Collage</title>
   <meta name="description" content="Create a portrait grid with automatic face framing, white backgrounds and lossless PNG export. All photo processing runs on your device.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='14' height='14' rx='4' fill='%23604bf6'/%3E%3Crect x='18' y='1' width='13' height='13' rx='4' transform='rotate(12 24 7)' fill='%23a69aff'/%3E%3Crect y='17' width='14' height='14' rx='4' fill='%23604bf6'/%3E%3Crect x='17' y='17' width='14' height='14' rx='4' fill='%23604bf6'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=reorder-1">
+  <link rel="icon" type="image/svg+xml" href="assets/framekit.svg">
+  <script src="theme.js?v=green-1"></script>
+  <link rel="stylesheet" href="style.css?v=green-1">
 </head>
 <body>
   <header>
     <div class="brand">
-      <svg aria-hidden="true" width="33" height="33" viewBox="0 0 34 34" fill="currentColor">
-        <rect x="0" y="2" width="14.5" height="14.5" rx="4"/><rect x="18.4" y="1.6" width="14" height="14" rx="4" transform="rotate(12 25 9)" fill="#a391ff"/>
-        <rect x="0" y="19" width="14.5" height="14.5" rx="4"/><rect x="17" y="19" width="14.5" height="14.5" rx="4"/>
-      </svg>Framekit
+      <img src="assets/framekit.svg" width="36" height="36" alt="">
+      <span>Framek<span class="brand-end">it</span></span>
     </div>
     <h1>Portrait collage</h1>
     <div class="fill"></div>
-    <div class="privacy"><i data-icon="shield"></i>Photos stay on your device</div>
-    <button id="help" class="icon-btn" aria-label="How it works" title="How it works"><i data-icon="help"></i></button>
+    <div class="privacy"><i data-icon="lock"></i>Photos stay on your device</div>
+    <button id="themeToggle" role="switch" aria-label="Dark mode" aria-checked="false">
+      <i data-icon="sun"></i><i data-icon="moon"></i>
+    </button>
+    <button id="help" class="icon-btn" aria-label="How it works" title="How it works and guided tour"><i data-icon="help"></i></button>
     <button id="download" class="primary" disabled><i data-icon="download"></i>Download PNG</button>
   </header>
   <main>
@@ -86,7 +88,7 @@
       </div>
       <div id="framePanel" hidden>
         <section class="frame-library">
-          <div class="row"><h2>Frames</h2><button id="addFrames" class="text-btn"><i data-icon="plus"></i>Import frames</button></div>
+          <div class="row"><h2><i data-icon="frame"></i>Frames</h2><button id="addFrames" class="text-btn"><i data-icon="addFrame"></i>Import frames</button></div>
           <div class="select-wrap"><select id="frameList" aria-label="Imported frames"></select><i data-icon="down"></i></div>
           <div class="row"><label for="useFrame">Show frame</label><input id="useFrame" type="checkbox" role="switch" checked></div>
         </section>
@@ -165,8 +167,29 @@
     </section>
   </main>
   <div class="drag-target" hidden><i data-icon="upload"></i>Drop photos to add them</div>
-  <dialog id="info">
-    <div class="dialog-top"><h2>How it works</h2><button class="icon-btn close" aria-label="Close"><i data-icon="x"></i></button></div>
+  <dialog id="tour" aria-labelledby="tourTitle" aria-describedby="tourStep tourCopy">
+    <div id="tourSpot" aria-hidden="true"></div>
+    <div id="tourCard">
+      <div class="tour-content">
+        <div class="row">
+          <div class="tour-label"><i id="tourIcon" aria-hidden="true"></i><span id="tourStep"></span></div>
+          <button id="tourSkip">Skip tour</button>
+        </div>
+        <div aria-live="polite" aria-atomic="true">
+          <h2 id="tourTitle"></h2>
+          <p id="tourCopy"></p>
+        </div>
+        <div class="tour-actions">
+          <div id="tourTrack" aria-hidden="true"></div>
+          <button id="tourBack">Back</button>
+          <button id="tourNext" class="primary" autofocus>Next</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="info" aria-labelledby="infoTitle">
+    <div class="dialog-top"><h2 id="infoTitle">How it works</h2><button class="icon-btn close" aria-label="Close"><i data-icon="x"></i></button></div>
+    <button id="replayTour" class="secondary"><i data-icon="reset"></i>Replay tour</button>
     <h3>Choose up to 50 photos</h3>
     <p>Add JPG, PNG or WebP files, or paste an image. Your first batch replaces the samples. Everything runs on this device. Refreshing clears the session.</p>
     <h3>Check each portrait</h3>
@@ -193,7 +216,7 @@
     <p class="edit-tip" id="editTip">Drag the photo to reposition</p>
     <div id="brushTools" hidden>
       <button data-tool="move">Move</button><button data-tool="erase">Erase</button><button data-tool="restore">Restore</button>
-      <button id="undoBrush" title="Undo last brush stroke" aria-label="Undo last brush stroke"><i data-icon="reset"></i></button>
+      <button id="undoBrush" title="Undo last brush stroke" aria-label="Undo last brush stroke"><i data-icon="undo"></i></button>
     </div>
     <div class="row zoom-row">
       <label for="magnify">Zoom</label><input type="range" min="50" max="350" value="100" step="1" id="magnify">
@@ -218,9 +241,94 @@
     <progress value="0" max="100" id="percent"></progress>
     <div class="dialog-actions"><button id="stop" class="secondary">Cancel</button></div>
   </dialog>
+  <!-- Reusable two-tone icons. The palette belongs to the interface, outside the print canvas. -->
+  <svg aria-hidden="true" width="0" height="0" class="icon-set" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <g id="fk-grid" stroke="none" fill="var(--glyph)">
+        <rect x="1.5" y="1.5" width="9.5" height="9.5" rx="1.8" fill="var(--glyph-deep)"/>
+        <rect x="13" y="1.5" width="9.5" height="9.5" rx="1.8"/>
+        <rect x="1.5" y="13" width="9.5" height="9.5" rx="1.8"/>
+        <rect x="13" y="13" width="9.5" height="9.5" rx="1.8" fill="var(--glyph-deep)"/>
+      </g>
+      <g id="fk-frame" stroke="var(--glyph-deep)" stroke-width="1.6" stroke-linejoin="miter">
+        <rect x="3.5" y="3.5" width="17" height="17" fill="var(--glyph-soft)"/>
+        <path d="M5 5l14 14M5 19 19 5" stroke="var(--glyph)"/>
+        <path d="M1.5 1.5h4v4h-4zM18.5 1.5h4v4h-4zM1.5 18.5h4v4h-4zM18.5 18.5h4v4h-4z" fill="var(--glyph-soft)"/>
+      </g>
+      <g id="fk-addFrame">
+        <rect x="1" y="1" width="22" height="22" rx="5" fill="var(--glyph)" stroke="none"/>
+        <path d="M6.5 12h11M12 6.5v11" stroke-width="2.4" stroke="var(--cutout)"/>
+      </g>
+      <g id="fk-size" stroke="var(--glyph-deep)" stroke-width="1.6" stroke-linejoin="miter">
+        <path d="M3.5 3.5h17v17h-17z" fill="var(--glyph-soft)"/>
+        <path d="M1.5 1.5h4v4h-4zM18.5 1.5h4v4h-4zM1.5 18.5h4v4h-4zM18.5 18.5h4v4h-4z" fill="var(--panel)"/>
+        <path d="M6 18 16 8m-5 0h5v5" stroke="var(--glyph)" stroke-width="2.1"/>
+      </g>
+      <g id="fk-face">
+        <path d="M8 2.5H4a1.5 1.5 0 0 0-1.5 1.5v4m19 0V4A1.5 1.5 0 0 0 20 2.5h-4M2.5 16v4A1.5 1.5 0 0 0 4 21.5h4m8 0h4a1.5 1.5 0 0 0 1.5-1.5v-4" stroke="var(--glyph-deep)" stroke-width="2.2"/>
+        <circle cx="12" cy="9" r="3.7" fill="var(--glyph)" stroke="none"/>
+        <path d="M5.8 18.8c0-3.2 2.6-5.1 6.2-5.1s6.2 1.9 6.2 5.1z" fill="var(--glyph)" stroke="none"/>
+      </g>
+      <g id="fk-images">
+        <rect x="1.5" y="2" width="21" height="20" rx="3.1" fill="var(--glyph-deep)" stroke="none"/>
+        <path d="M3.6 16.5V5.1a1 1 0 0 1 1-1h14.8a1 1 0 0 1 1 1V17l-4.8-4.8-3.2 3.2-5-5z" fill="var(--glyph-soft)" stroke="none"/>
+        <circle cx="16" cy="8.4" r="2.1" fill="var(--glyph)" stroke="none"/>
+      </g>
+      <g id="fk-upload" stroke-width="2" stroke="var(--glyph)">
+        <path d="M7.5 9.5H5a2 2 0 0 0-2 2v8A2.5 2.5 0 0 0 5.5 22h13a2.5 2.5 0 0 0 2.5-2.5v-8a2 2 0 0 0-2-2h-2.5" fill="var(--glyph-soft)"/>
+        <path d="M12 15V2m-4.6 4.6L12 2l4.6 4.6" stroke-width="2.3"/>
+      </g>
+      <g id="fk-download" stroke-width="2.35">
+        <path d="M12 2v13M6.6 9.6 12 15l5.4-5.4"/>
+        <path d="M2.5 15.5v4a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2v-4"/>
+      </g>
+      <g id="fk-lock">
+        <path d="M6.7 11V7a5.3 5.3 0 0 1 10.6 0v4" stroke="var(--glyph)" stroke-width="2.4"/>
+        <rect x="3" y="9.5" width="18" height="13" rx="2.6" fill="var(--glyph-deep)" stroke="none"/>
+        <circle cx="12" cy="15" r="1.8" stroke="none" fill="var(--cutout)"/>
+        <path d="M12 16v2.5" stroke="var(--cutout)"/>
+      </g>
+      <g id="fk-help">
+        <circle cx="12" cy="12" r="11" fill="var(--glyph-deep)" stroke="none"/>
+        <path d="M8.6 9a3.5 3.5 0 0 1 6.9.3c0 2.6-3.5 2.7-3.5 5" stroke="var(--cutout)" stroke-width="2.25"/>
+        <circle cx="12" cy="17.9" r="1.25" stroke="none" fill="var(--cutout)"/>
+      </g>
+      <g id="fk-edit">
+        <path d="M11.5 4H5a2.5 2.5 0 0 0-2.5 2.5v12A2.5 2.5 0 0 0 5 21h12.5a2.5 2.5 0 0 0 2.5-2.5V12" stroke="var(--glyph-deep)" stroke-width="2.2"/>
+        <path d="m8 12 8.2-8.2 4 4L12 16l-5 1 1-5Zm9.3-9.3L18.5 1.5a1.5 1.5 0 0 1 2.1 0l1.9 1.9a1.5 1.5 0 0 1 0 2.1l-1.2 1.2Z" fill="var(--glyph)" stroke="none"/>
+      </g>
+      <g id="fk-trash" stroke="none" fill="currentColor">
+        <path d="M4 8h16l-1.2 12.4a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8ZM8 11l.5 8h1.7l-.4-8zm6.2 0-.4 8h1.7l.5-8z" fill-rule="evenodd"/>
+        <path d="M2.5 5.2h19M8 5V3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" stroke="currentColor" stroke-width="2.2"/>
+      </g>
+      <g id="fk-reset" stroke="currentColor" stroke-width="2.4">
+        <path d="M2.5 11a9.6 9.6 0 0 1 17-5M21.5 13a9.6 9.6 0 0 1-17 5"/>
+        <path d="M20 2v5h-5M4 22v-5h5"/>
+      </g>
+      <path id="fk-type" fill="var(--glyph)" stroke="none" d="M2 2h20v6h-1.8c-.4-2.9-1.6-3.7-4.5-3.7h-1.4v14.1c0 1.5.8 1.9 3 2V22H6.7v-1.6c2.2-.1 3-.5 3-2V4.3H8.3C5.4 4.3 4.2 5.1 3.8 8H2z"/>
+      <g id="fk-sun">
+        <circle cx="12" cy="12" r="4.3" fill="currentColor" stroke="none"/>
+        <path d="M12 1.5v2.3m0 16.4v2.3M1.5 12h2.3m16.4 0h2.3M4.6 4.6l1.6 1.6m11.6 11.6 1.6 1.6m0-14.8-1.6 1.6M6.2 17.8l-1.6 1.6"/>
+      </g>
+      <path id="fk-moon" d="M20.8 14.1A9.2 9.2 0 0 1 9.9 3.2a9.1 9.1 0 1 0 10.9 10.9Z" stroke-width="2"/>
+      <path id="fk-fit" d="M9 4H5a1 1 0 0 0-1 1v4m11-5h4a1 1 0 0 1 1 1v4M4 15v4a1 1 0 0 0 1 1h4m11-5v4a1 1 0 0 1-1 1h-4"/>
+      <path id="fk-shuffle" d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q2 0 5-3.5m4-5Q16 6 19 6h2m-3-3 3 3-3 3"/>
+      <path id="fk-pointer" d="m4 3 6 17 2.3-6 5.8 6 2-2-5.8-6L21 10Z"/>
+      <path id="fk-left" d="m14 6-6 6 6 6"/>
+      <path id="fk-right" d="m10 6 6 6-6 6"/>
+      <path id="fk-down" d="m6 9 6 6 6-6"/>
+      <path id="fk-minus" d="M5 12h14"/>
+      <path id="fk-plus" d="M5 12h14M12 5v14"/>
+      <path id="fk-x" d="M5 5l14 14M19 5 5 19"/>
+      <path id="fk-warning" d="M10.3 4a2 2 0 0 1 3.4 0l8.2 14a2 2 0 0 1-1.7 3H3.8a2 2 0 0 1-1.7-3ZM12 10v4m0 3h.01"/>
+      <path id="fk-undo" d="M3 10a9 9 0 1 1 1.5 7M3 4v6h6"/>
+      <path id="fk-spin" d="M21 12a9 9 0 1 1-9-9"/>
+    </defs>
+  </svg>
   <script src="png.js"></script>
   <script src="groups.js"></script>
-  <script src="frames.js?v=frames-2"></script>
-  <script src="app.js?v=reorder-1"></script>
+  <script src="frames.js?v=tour-1"></script>
+  <script src="tour.js?v=tour-1"></script>
+  <script src="app.js?v=green-1"></script>
 </body>
 </html>
