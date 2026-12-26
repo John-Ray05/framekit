@@ -1,0 +1,5 @@
+* text=auto
+*.wasm binary
+*.tflite binary
+*.png binary
+*.woff2 binary

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Framekit — Portrait Collage</title>
+  <meta name="description" content="Create a portrait grid with automatic face framing, white backgrounds and lossless PNG export. All photo processing runs on your device.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='14' height='14' rx='4' fill='%23604bf6'/%3E%3Crect x='18' y='1' width='13' height='13' rx='4' transform='rotate(12 24 7)' fill='%23a69aff'/%3E%3Crect y='17' width='14' height='14' rx='4' fill='%23604bf6'/%3E%3Crect x='17' y='17' width='14' height='14' rx='4' fill='%23604bf6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg aria-hidden="true" width="33" height="33" viewBox="0 0 34 34" fill="currentColor">
+        <rect x="0" y="2" width="14.5" height="14.5" rx="4"/><rect x="18.4" y="1.6" width="14" height="14" rx="4" transform="rotate(12 25 9)" fill="#a391ff"/>
+        <rect x="0" y="19" width="14.5" height="14.5" rx="4"/><rect x="17" y="19" width="14.5" height="14.5" rx="4"/>
+      </svg>Framekit
+    </div>
+    <h1>Portrait collage</h1>
+    <div class="fill"></div>
+    <div class="privacy"><i data-icon="shield"></i>Photos stay on your device</div>
+    <button id="help" class="icon-btn" aria-label="How it works" title="How it works"><i data-icon="help"></i></button>
+    <button id="download" class="primary" disabled><i data-icon="download"></i>Download PNG</button>
+  </header>
+  <main>
+    <aside aria-label="Collage settings">
+      <input type="file" multiple accept="image/jpeg,image/png,image/webp" hidden id="files">
+      <button class="upload" id="upload">
+        <i data-icon="upload"></i>
+        <span><strong>Add photos</strong> or drop here</span>
+        <small>JPG, PNG, WebP · Up to 50 photos</small>
+      </button>
+      <section class="layout">
+        <div class="row">
+          <h2><i data-icon="grid"></i>Grid layout</h2>
+          <button class="icon-btn small" id="resetGrid" aria-label="Reset grid layout" title="Reset grid layout"><i data-icon="reset"></i></button>
+        </div>
+        <div class="row">
+          <label for="across">Photos per row</label>
+          <div class="stepper">
+            <button id="fewer" aria-label="Fewer photos per row"><i data-icon="minus"></i></button>
+            <input class="number" type="number" value="4" min="1" max="20" id="across" inputmode="numeric">
+            <button id="more" aria-label="More photos per row"><i data-icon="plus"></i></button>
+          </div>
+        </div>
+        <div class="slider">
+          <div class="row"><label for="gap">Spacing</label><output for="gap" id="gapPx">32 px</output></div>
+          <input type="range" min="0" max="128" value="32" id="gap" step="1">
+        </div>
+        <div class="slider">
+          <div class="row"><label for="margin">Outer margin</label><output for="margin" id="marginPx">64 px</output></div>
+          <input type="range" min="0" max="200" value="64" id="margin" step="1">
+        </div>
+      </section>
+      <section class="portraits">
+        <h2><i data-icon="face"></i>Portrait settings</h2>
+        <div><label class="row" for="auto"><span>Auto-crop faces <span class="ratio">4:5</span></span>
+          <input type="checkbox" id="auto" role="switch" checked></label>
+          <small class="group-hint">Splits group photos on import</small></div>
+        <label class="row" for="white">White background
+          <input type="checkbox" id="white" role="switch"></label>
+      </section>
+      <section class="resolution">
+        <h2><i data-icon="size"></i>Export size</h2>
+        <div class="select-wrap">
+          <select id="size" aria-label="Resolution per photo">
+            <option value="400">400 × 500 px</option>
+            <option value="800" selected>800 × 1000 px</option>
+            <option value="1200">1200 × 1500 px</option>
+            <option value="1600">1600 × 2000 px</option>
+            <option value="2400">2400 × 3000 px</option>
+          </select>
+          <span>per photo</span><i data-icon="down"></i>
+        </div>
+        <div class="export-note" id="detail"></div>
+      </section>
+    </aside>
+    <section class="workspace" aria-label="Collage preview">
+      <div class="bar">
+        <div class="count"><i data-icon="images"></i><span id="photoCount"></span><span id="sample">Sample</span>
+          <button class="text-btn" hidden id="review">Review faces</button>
+        </div>
+        <div class="actions">
+          <button id="shuffle" title="Shuffle photos" aria-label="Shuffle photos"><i data-icon="shuffle"></i></button>
+          <span class="vertical"></span>
+          <button id="clear" title="Clear photos" aria-label="Clear photos"><i data-icon="trash"></i></button>
+        </div>
+      </div>
+      <div id="stage">
+        <div class="sheet" id="sheet" hidden></div>
+        <div id="empty" hidden>
+          <button class="empty-add" id="emptyAdd"><i data-icon="images"></i>Add your photos</button>
+          <p>Drop photos here or choose up to 50 files.</p>
+          <button class="text-btn" id="samples">Load sample photos</button>
+        </div>
+      </div>
+      <div class="bottom">
+        <span class="hint"><i data-icon="pointer"></i>Drag to reorder · Click to edit</span>
+        <div class="zoom">
+          <button id="out" title="Zoom out" aria-label="Zoom out"><i data-icon="minus"></i></button>
+          <button id="scale" title="Fit collage to view" aria-label="Fit collage to view">100%</button>
+          <button id="in" title="Zoom in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+          <span class="vertical"></span>
+          <button id="fit" title="Fit to view" aria-label="Fit to view"><i data-icon="fit"></i></button>
+        </div>
+        <span class="dimensions" id="dimensions"></span>
+      </div>
+      <div class="status" role="status" hidden id="status"><i data-icon="spin"></i><span id="message"></span><button id="dismiss" aria-label="Dismiss"><i data-icon="x"></i></button></div>
+    </section>
+  </main>
+  <div class="drag-target" hidden><i data-icon="upload"></i>Drop photos to add them</div>
+  <dialog id="info">
+    <div class="dialog-top"><h2>How it works</h2><button class="icon-btn close" aria-label="Close"><i data-icon="x"></i></button></div>
+    <h3>Choose up to 50 photos</h3>
+    <p>Add JPG, PNG or WebP files, or paste an image. Your first batch replaces the samples. Everything runs on this device. Refreshing clears the session.</p>
+    <h3>Check each portrait</h3>
+    <p>Auto-crop turns each detected face into a separate 4:5 portrait, up to 50 portraits in the grid. It estimates 5 inches on each side and 7 above the eyes by assuming 2.5 inches between pupils.</p>
+    <p>Choose Review faces to add missed faces, exclude people, or keep a group together. Turning off auto-crop stops new imports from splitting. Existing individual portraits stay separate.</p>
+    <p>Click a portrait to adjust its crop or download it separately. With White background on, use Erase to remove leftover areas and Restore to bring back original pixels. Zoom in for a finer brush. Drag portraits in the grid to reorder them.</p>
+    <h3>Save a lossless PNG</h3>
+    <p>Choose the pixel size per photo. Spacing and margins use output pixels. Large collages may take a moment. A larger export cannot recover missing detail from a small original.</p>
+    <small>Face detection and segmentation use MediaPipe on your device. The example portraits are AI-generated.</small>
+  </dialog>
+  <dialog id="confirm">
+    <div class="dialog-top"><h2>Clear all photos?</h2></div>
+    <p>This removes the photos and their crop adjustments from this session. Your original files stay on your device.</p>
+    <div class="dialog-actions"><button class="secondary close">Cancel</button><button id="removeAll" class="primary danger">Clear photos</button></div>
+  </dialog>
+  <dialog id="editor">
+    <div class="dialog-top"><h2>Edit portrait</h2><div class="fill"></div><button class="icon-btn" id="saveOne" title="Download this portrait as PNG" aria-label="Download this portrait as PNG"><i data-icon="download"></i></button><button class="icon-btn close" aria-label="Cancel"><i data-icon="x"></i></button></div>
+    <div class="editor-frame">
+      <canvas id="crop" tabindex="0" aria-label="Drag or use the arrow keys to move the photo" width="640" height="800"></canvas>
+    </div>
+    <p class="edit-tip" id="editTip">Drag the photo to reposition</p>
+    <div id="brushTools" hidden>
+      <button data-tool="move">Move</button><button data-tool="erase">Erase</button><button data-tool="restore">Restore</button>
+      <button id="undoBrush" title="Undo last brush stroke" aria-label="Undo last brush stroke"><i data-icon="reset"></i></button>
+    </div>
+    <div class="row zoom-row">
+      <label for="magnify">Zoom</label><input type="range" min="50" max="350" value="100" step="1" id="magnify">
+      <button class="text-btn" id="resetPhoto">Reset</button>
+    </div>
+    <label class="row" for="paper">White background<input type="checkbox" id="paper" role="switch"></label>
+    <div class="row order"><span>Position</span><div class="stepper"><button id="earlier" aria-label="Move earlier"><i data-icon="left"></i></button><span id="pos"></span><button id="later" aria-label="Move later"><i data-icon="right"></i></button></div></div>
+    <div class="dialog-actions"><button class="text-btn remove" id="remove"><i data-icon="trash"></i>Remove</button><div class="fill"></div><button class="secondary close">Cancel</button><button class="primary" id="apply">Apply</button></div>
+  </dialog>
+  <dialog id="faceReview">
+    <div class="dialog-top"><h2>Review faces</h2><button class="icon-btn close" aria-label="Cancel"><i data-icon="x"></i></button></div>
+    <div class="file-chooser"><select id="reviewFile" aria-label="Original photo"></select><i data-icon="down"></i></div>
+    <p>Select a face to include or exclude it. Drag a box around any missed face, from forehead to chin.</p>
+    <div id="reviewFrame"><div id="faceMap"><canvas id="original"></canvas><div id="markers"></div><div id="draft" hidden></div></div></div>
+    <div class="row selection"><strong id="selectedCount" aria-live="polite"></strong><button class="text-btn" id="allFaces">Select all</button></div>
+    <small id="reviewLimit"></small>
+    <div class="dialog-actions"><button class="text-btn" id="useOriginal">Keep together</button><div class="fill"></div><button class="secondary close">Cancel</button><button class="primary" id="applyFaces">Apply</button></div>
+  </dialog>
+  <dialog id="progress">
+    <h2>Creating your PNG</h2>
+    <p id="progressText"></p>
+    <progress value="0" max="100" id="percent"></progress>
+    <div class="dialog-actions"><button id="stop" class="secondary">Cancel</button></div>
+  </dialog>
+  <script src="png.js"></script>
+  <script src="groups.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

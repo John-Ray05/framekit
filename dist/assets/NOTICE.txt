@@ -1,0 +1,13 @@
+Framekit uses the following third-party software and fonts.
+
+MediaPipe Tasks Vision 0.10.22-rc.20250304, BlazeFace short range, Selfie Segmenter and Magic Touch
+Copyright The MediaPipe Authors. Apache License 2.0.
+https://github.com/google-ai-edge/mediapipe
+https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite
+https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite
+https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite
+
+DM Sans, distributed via Fontsource. SIL Open Font License 1.1.
+See DM-Sans-LICENSE.txt and Apache-2.0.txt for license terms.
+
+Sample portrait sheet made with the built-in ImageGen tool.
