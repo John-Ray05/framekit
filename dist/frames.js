@@ -479,5 +479,5 @@ const frames=(()=>{
     }
     $('resetInsets').onclick=()=>{selected.insets={...selected.originalInsets};updateInsets();arrange();};
   }
-  return {install,active,preview,layout,detach,exportPNG,importFiles,lock,resetGrid,manual:()=>{if(active())selected.auto=false;}};
+  return {install,active,preview,layout,detach,exportPNG,importFiles,lock,resetGrid,showPanel,manual:()=>{if(active())selected.auto=false;}};
 })();
